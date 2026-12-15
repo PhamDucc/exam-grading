@@ -1,0 +1,6 @@
+# Thư viện core/ cần. Được cài vào venv backend và cả 3 venv của case.
+fastapi==0.168.1
+httpx==0.29.0
+pydantic==2.14.4
+pytest==9.2.0
+uvicorn==0.57.0

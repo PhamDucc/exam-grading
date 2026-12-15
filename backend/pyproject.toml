@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "--import-mode=importlib"
+filterwarnings = ["ignore:Using `httpx` with"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+# schema.py là bản chép nguyên văn, không để công cụ tự sửa
+extend-exclude = ["core/schemas/schema.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

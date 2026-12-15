@@ -1,0 +1,6 @@
+# venv nền tảng: api, eval, core, tests, lint. Không dùng cho các case.
+-r core/requirements.txt
+numpy==2.4.6
+opencv-python-headless==4.14.0.94
+python-multipart==0.0.34
+ruff==0.17.7

@@ -1,0 +1,5 @@
+# Thư viện của riêng case này. Giữ dòng -r để core/worker.py chạy được.
+-r ../../core/requirements.txt
+numpy==2.4.6
+onnxruntime==1.32.0
+opencv-python-headless==4.14.0.94

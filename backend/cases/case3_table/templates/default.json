@@ -1,0 +1,8 @@
+{
+  "name": "Ví dụ tối giản, Case 3 tự đổi định dạng này",
+  "tables": [
+    {"part": 1, "type": "abcd", "page": 1, "questions": 6},
+    {"part": 2, "type": "true_false", "page": 1, "questions": 2, "items": ["a", "b", "c", "d"]},
+    {"part": 3, "type": "short", "page": 1, "questions": 4}
+  ]
+}

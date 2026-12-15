@@ -1,0 +1,26 @@
+# môi trường
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.tsbuildinfo
+
+# data, weights
+backend/storage/
+backend/cases/*/data/*
+!backend/cases/*/data/.gitkeep
+weights/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# máy cá nhân
+.env
+.vscode/
+.idea/
+.DS_Store
+.claude/settings.local.json

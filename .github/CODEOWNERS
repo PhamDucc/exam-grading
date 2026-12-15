@@ -1,0 +1,9 @@
+# @A, @B, @C là chỗ giữ chỗ. ĐỔI thành tài khoản GitHub thật trước khi push.
+# Dòng khớp sau cùng thắng.
+
+# Nền tảng: api, core, eval, tests, frontend, cấu hình repo
+*                              @A @B @C
+
+/backend/cases/case1_omr/      @A
+/backend/cases/case2_paper/    @B
+/backend/cases/case3_table/    @C

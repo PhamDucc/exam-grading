@@ -1,0 +1,9 @@
+{
+  "name": "Ví dụ tối giản, Case 1 tự đổi định dạng này",
+  "page_size": [2100, 2970],
+  "aruco_ids": [0, 1, 2, 3],
+  "bubble_radius": 22,
+  "questions": {
+    "P1.01": {"page": 1, "A": [300, 900], "B": [380, 900], "C": [460, 900], "D": [540, 900]}
+  }
+}
