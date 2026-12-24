@@ -30,6 +30,9 @@ button, .button, input, select, textarea {
   color: inherit;
 }
 button, .button { cursor: pointer; text-decoration: none; }
+/* nút dạng label hay link phải là một khối, không thì viền bị bẻ đôi khi xuống dòng */
+.button { display: inline-block; white-space: nowrap; font-weight: normal; }
+.nowrap { white-space: nowrap; }
 button:hover:enabled, .button:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }

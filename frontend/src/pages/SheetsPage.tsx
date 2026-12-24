@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { api, type SheetSummary } from '../api/client'
+import { api, type ResultRow, type SheetSummary } from '../api/client'
+import { keyName, parseKeyFile } from '../answerKey'
 import { messageOf, useFetch } from '../useFetch'
 import { SheetView } from './SheetView'
 
@@ -91,9 +92,77 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
   )
 }
 
+const number = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+
+/** Lưu file đáp án rồi gán cho các phiếu. Trả về thông báo cho người dùng. */
+async function applyKey(file: File, sheets: SheetSummary[]): Promise<string> {
+  const key = parseKeyFile(await file.text())
+  const count = Object.keys(key).length
+  // không gán nhầm đáp án 50 câu cho phiếu 35 câu
+  const fitting = sheets.filter((s) => s.total_questions === count)
+  if (fitting.length === 0) {
+    throw new Error(`Đáp án có ${count} câu, không phiếu nào đang chọn có đúng ${count} câu`)
+  }
+  const code = keyName(file.name)
+  await api.putKey(code, key)
+  for (const sheet of fitting) await api.patchSheet(sheet.id, { exam_code: code })
+  const skipped = sheets.length - fitting.length
+  return (
+    `Đã chấm ${fitting.length} phiếu theo đáp án ${code}` +
+    (skipped > 0 ? `, bỏ qua ${skipped} phiếu khác số câu` : '')
+  )
+}
+
+function KeyUpload({ label, onFile }: { label: string; onFile: (file: File) => void }) {
+  return (
+    <label className="button">
+      {label}
+      <input
+        type="file"
+        accept=".txt,.csv"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = '' // để chọn lại đúng file đó vẫn chạy
+          if (file) onFile(file)
+        }}
+      />
+    </label>
+  )
+}
+
+function ScoreCell({ result }: { result?: ResultRow }) {
+  if (!result || result.score === null || result.max_score === null) return <>-</>
+  return (
+    <div className="nowrap">
+      <strong>
+        {number(result.score)} / {number(result.max_score)}
+      </strong>
+      <div className="muted">
+        đúng {result.correct}/{result.total}
+        {result.status === 'provisional' && ' (tạm tính)'}
+      </div>
+    </div>
+  )
+}
+
 export function SheetsPage() {
   const { data: sheets, error, reload } = useFetch(api.listSheets, 2000)
+  const results = useFetch(api.listResults, 2000)
   const [openId, setOpenId] = useState<string>()
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>()
+
+  async function grade(file: File, targets: SheetSummary[]) {
+    try {
+      setMessage({ ok: true, text: await applyKey(file, targets) })
+    } catch (e) {
+      setMessage({ ok: false, text: messageOf(e) })
+    }
+    reload()
+    results.reload()
+  }
+
+  const done = sheets?.filter((s) => s.status === 'done') ?? []
 
   if (openId) return <SheetView id={openId} onBack={() => setOpenId(undefined)} />
 
@@ -102,6 +171,7 @@ export function SheetsPage() {
       <UploadForm onUploaded={reload} />
       {error && <p className="error">{error}</p>}
       {sheets?.length === 0 && <p>Chưa có phiếu nào. Chọn ảnh ở trên để bắt đầu.</p>}
+      {message && <p className={message.ok ? 'ok' : 'error'}>{message.text}</p>}
       {sheets && sheets.length > 0 && (
         <table>
           <thead>
@@ -112,6 +182,15 @@ export function SheetsPage() {
               <th>Số báo danh</th>
               <th>Mã đề</th>
               <th>Cần duyệt</th>
+              <th>
+                Đáp án
+                <br />
+                <KeyUpload
+                  label="Tải cho tất cả"
+                  onFile={(f) => void grade(f, done.filter((s) => !s.exam_code))}
+                />
+              </th>
+              <th>Điểm</th>
             </tr>
           </thead>
           <tbody>
@@ -129,6 +208,19 @@ export function SheetsPage() {
                 <td>{s.student_id ?? '-'}</td>
                 <td>{s.exam_code ?? '-'}</td>
                 <td>{s.status === 'done' ? `${s.pending_review}/${s.total_questions}` : '-'}</td>
+                <td>
+                  {s.status === 'done' ? (
+                    <KeyUpload
+                      label={s.exam_code ? 'Đổi' : 'Tải lên'}
+                      onFile={(f) => void grade(f, [s])}
+                    />
+                  ) : (
+                    '-'
+                  )}
+                </td>
+                <td>
+                  <ScoreCell result={results.data?.find((r) => r.sheet_id === s.id)} />
+                </td>
               </tr>
             ))}
           </tbody>

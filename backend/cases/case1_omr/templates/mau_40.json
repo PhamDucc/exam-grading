@@ -1,0 +1,1 @@
+{"name": "Phiếu 40 câu, 4 lựa chọn, 4 ô vuông góc", "page_size": [1654, 2339], "markers": {"tl": [102, 102], "tr": [1552, 102], "bl": [102, 2237], "br": [1552, 2237]}, "bubble_radius": 16, "fill_inner_ratio": 0.65, "pages": [{"page": 1, "blocks": [{"first": 1, "count": 40, "x": [767, 813, 859, 905], "y0": 400, "dy": 45}]}]}
