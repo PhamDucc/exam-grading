@@ -1,9 +1,16 @@
 {
-  "name": "Ví dụ tối giản, Case 1 tự đổi định dạng này",
-  "page_size": [2100, 2970],
-  "aruco_ids": [0, 1, 2, 3],
-  "bubble_radius": 22,
-  "questions": {
-    "P1.01": {"page": 1, "A": [300, 900], "B": [380, 900], "C": [460, 900], "D": [540, 900]}
-  }
+  "name": "Phiếu tô tròn 35 câu, A4 200dpi, 3 ô vuông đen ở góc",
+  "page_size": [1654, 2339],
+  "markers": {"tl": [102.5, 102.5], "tr": [1551.5, 102.5], "bl": [102.5, 2236.5]},
+  "bubble_radius": 20,
+  "fill_inner_ratio": 0.6,
+  "pages": [
+    {
+      "page": 1,
+      "blocks": [
+        {"first": 1, "count": 18, "x": [560.5, 627.5, 694.5, 761.5], "y0": 445.5, "dy": 71.0},
+        {"first": 19, "count": 17, "x": [970.3, 1037.5, 1104.5, 1171.5], "y0": 445.5, "dy": 71.0}
+      ]
+    }
+  ]
 }

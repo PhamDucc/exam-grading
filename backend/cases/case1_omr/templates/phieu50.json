@@ -1,0 +1,18 @@
+{
+  "name": "Phiếu ngoại ngữ 50 câu, không có ô vuông góc",
+  "page_size": [1500, 1976],
+  "markers": {},
+  "reference": "phieu50.png",
+  "bubble_radius": 14,
+  "fill_inner_ratio": 0.65,
+  "ignore": [[0, 0, 1500, 690]],
+  "pages": [
+    {
+      "page": 1,
+      "blocks": [
+        {"first": 1, "count": 25, "x": [384.5, 467.5, 550.5, 633.5], "y0": 740, "dy": 43.8},
+        {"first": 26, "count": 25, "x": [999.5, 1083.5, 1166.5, 1249.5], "y0": 740, "dy": 43.8}
+      ]
+    }
+  ]
+}
