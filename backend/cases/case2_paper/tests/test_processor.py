@@ -24,7 +24,7 @@ def test_broken_image_returns_error(tmp_path):
 
 
 def test_process_reads_the_bundled_real_scan(tmp_path):
-    image = Path(__file__).resolve().parents[1] / "data" / "images" / "mock_vatli_104.png"
+    image = Path(__file__).resolve().parent / "fixtures" / "mock_vatli_104.png"
     out_dir = tmp_path / "sheet2"
     out_dir.mkdir()
 

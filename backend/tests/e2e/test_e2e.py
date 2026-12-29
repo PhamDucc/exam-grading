@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 import os
 import socket
 import subprocess
@@ -13,10 +14,67 @@ import numpy as np
 import pytest
 from api.main import create_app
 from api.settings import Settings
+from cases.case1_omr.preprocess.layout import (
+    TEMPLATE_DIR,
+    expand_fields,
+    expand_questions,
+)
 from core.config import BACKEND_DIR, CASES, HOST, venv_python
 from fastapi.testclient import TestClient
 
 PNG = cv2.imencode(".png", np.full((300, 200, 3), 255, np.uint8))[1].tobytes()
+
+
+def _case1_png() -> bytes:
+    """Tạo phiếu Bộ GD 2025 đã tô SBD, mã đề, 72 câu và tô đôi P2.01.b."""
+    template = json.loads((TEMPLATE_DIR / "bgd2025.json").read_text(encoding="utf-8"))
+    ref = cv2.imdecode(np.fromfile(TEMPLATE_DIR / "bgd2025.png", np.uint8), cv2.IMREAD_COLOR)
+    img = cv2.resize(ref, tuple(template["page_size"]), interpolation=cv2.INTER_CUBIC)
+
+    def mark(center: tuple[float, float]) -> None:
+        cv2.circle(img, (int(center[0]), int(center[1])), 12, (30, 30, 30), -1, cv2.LINE_AA)
+
+    questions = expand_questions(template)
+    for i, q in enumerate(questions):
+        pick = (i * 5 + i // 7) % 4 if q.type == "abcd" else (i // 2 + i) % 2
+        mark(q.centers[pick])
+    # Tô cả Đúng lẫn Sai ở P2.01.b để chắc chắn Case 1 có 1 câu vào /api/reviews
+    for center in questions[41].centers:
+        mark(center)
+
+    digits = {"student_id": "01234567", "exam_code": "0135"}
+    for field in expand_fields(template):
+        for column, digit in zip(field.columns, digits[field.name], strict=True):
+            mark(column[int(digit)])
+
+    return cv2.imencode(".png", img)[1].tobytes()
+
+
+def _case2_png() -> bytes:
+    """Tạo đề thi giả lập cho Case 2: Câu 1 khoanh B (auto), Câu 2 thiếu C/D (review)."""
+    img = np.full((1152, 900, 3), 255, np.uint8)
+    font, scale, thick = cv2.FONT_HERSHEY_SIMPLEX, 0.9, 2
+    lines = [
+        ("Cau 1", 140),
+        ("A. 10", 210),
+        ("B. 20", 270),
+        ("C. 30", 330),
+        ("D. 40", 390),
+        ("Cau 2", 500),
+        ("A. 10", 570),
+        ("B. 20", 630),
+    ]
+    for text, y in lines:
+        cv2.putText(img, text, (150, y), font, scale, (0, 0, 0), thick, cv2.LINE_AA)
+
+    (tw, th), _ = cv2.getTextSize("B", font, scale, thick)
+    center = (150 + tw // 2 + 2, 270 - th // 2)
+    cv2.ellipse(img, center, (16, 13), 0, 0, 360, (220, 30, 10), 2, cv2.LINE_AA)
+    return cv2.imencode(".png", img)[1].tobytes()
+
+
+CASE1_PNG = _case1_png()
+CASE2_PNG = _case2_png()
 
 
 def free_port() -> int:
@@ -69,7 +127,8 @@ def wait_until(check, what: str, seconds: float = 60):
 
 
 def upload(client: TestClient, case: int) -> dict:
-    files = [("files", ("phiếu.png", PNG))]
+    image = {1: CASE1_PNG, 2: CASE2_PNG}.get(case, PNG)
+    files = [("files", ("phiếu.png", image))]
     sheet = client.post("/api/sheets", data={"case": case}, files=files).json()
 
     def finished():
