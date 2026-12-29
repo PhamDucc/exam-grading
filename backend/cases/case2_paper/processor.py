@@ -19,7 +19,9 @@ def read_image(path: str) -> np.ndarray | None:
     return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
 
 
-def write_crop(out_dir: str, question_id: str, page: np.ndarray, box: tuple[int, int, int, int] | None) -> str:
+def write_crop(
+    out_dir: str, question_id: str, page: np.ndarray, box: tuple[int, int, int, int] | None
+) -> str:
     """Write a real question crop and return its path relative to out_dir."""
     height, width = page.shape[:2]
     x0, y0, x1, y1 = box or (0, 0, width, height)

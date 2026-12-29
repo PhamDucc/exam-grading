@@ -18,7 +18,11 @@ def decide(options: list[dict], rewritten: list[dict]) -> tuple[str | None, str,
     if len(options) != 4:
         return None, "review", "rule"  # đếm sai số ô thì thứ tự A-D không đáng tin
 
-    khoanh = [LABELS[i] for i, o in enumerate(options) if o.get("state") == "Khoanh" and not o.get("struck", False)]
+    khoanh = [
+        LABELS[i]
+        for i, o in enumerate(options)
+        if o.get("state") == "Khoanh" and not o.get("struck", False)
+    ]
     viet_lai = [
         r["char"]
         for r in rewritten

@@ -5,9 +5,9 @@ blue-ink analysis classifies marks around those labels. Ambiguous layouts remain
 reviewable instead of being forced into a fixed page template.
 """
 
-from dataclasses import dataclass, field
 import re
 import unicodedata
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -95,7 +95,7 @@ def _ocr_page(page: np.ndarray) -> list[dict]:
     if result is None or result.boxes is None or len(result.boxes) == 0:
         return []
     lines = []
-    for text, box, score in zip(result.txts, result.boxes, result.scores):
+    for text, box, score in zip(result.txts, result.boxes, result.scores, strict=True):
         points = np.asarray(box)
         lines.append(
             {
@@ -158,8 +158,7 @@ def _read_page_from_ocr(page: np.ndarray, page_number: int) -> list[QuestionRead
                 and line["x1"] - line["x0"] <= width * 0.35
             )
             if compact_option_line and (
-                not peers
-                or all(abs(peer["x0"] - line["x0"]) > width * 0.18 for peer in peers)
+                not peers or all(abs(peer["x0"] - line["x0"]) > width * 0.18 for peer in peers)
             ):
                 candidates.append(("", line))
 
@@ -169,10 +168,14 @@ def _read_page_from_ocr(page: np.ndarray, page_number: int) -> list[QuestionRead
         row_groups: list[list[tuple[str, dict]]] = []
         for candidate in candidates:
             center_y = (candidate[1]["y0"] + candidate[1]["y1"]) / 2
-            if not row_groups or abs(
-                center_y
-                - np.mean([(item[1]["y0"] + item[1]["y1"]) / 2 for item in row_groups[-1]])
-            ) > row_tolerance:
+            if (
+                not row_groups
+                or abs(
+                    center_y
+                    - np.mean([(item[1]["y0"] + item[1]["y1"]) / 2 for item in row_groups[-1]])
+                )
+                > row_tolerance
+            ):
                 row_groups.append([candidate])
             else:
                 row_groups[-1].append(candidate)
@@ -209,10 +212,13 @@ def _read_page_from_ocr(page: np.ndarray, page_number: int) -> list[QuestionRead
                 anchors = [
                     known
                     for known_label, known in explicit
-                    if known_label in "ABCD"
-                    and abs(known["x0"] - line["x0"]) < width * 0.18
+                    if known_label in "ABCD" and abs(known["x0"] - line["x0"]) < width * 0.18
                 ]
-                anchor = min(anchors, key=lambda known: abs(known["x0"] - line["x0"])) if anchors else None
+                anchor = (
+                    min(anchors, key=lambda known: abs(known["x0"] - line["x0"]))
+                    if anchors
+                    else None
+                )
                 center_x = (
                     anchor["x0"] + (anchor["y1"] - anchor["y0"]) * 0.52
                     if anchor is not None
@@ -241,7 +247,12 @@ def _read_page_from_ocr(page: np.ndarray, page_number: int) -> list[QuestionRead
                 rewritten.append({"char": struck[0]})
 
         bottom = max((line["y1"] for line in assigned.values()), default=header["y1"])
-        box = (0, max(0, int(header["y0"] - height * 0.01)), width, min(height, int(bottom + height * 0.02)))
+        box = (
+            0,
+            max(0, int(header["y0"] - height * 0.01)),
+            width,
+            min(height, int(bottom + height * 0.02)),
+        )
         reads.append(
             QuestionRead(
                 question_id=f"P{page_number}.{number:02d}",
