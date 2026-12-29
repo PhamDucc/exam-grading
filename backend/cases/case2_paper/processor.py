@@ -1,6 +1,6 @@
 """Case 2: khoanh trên đề, gạch sửa, viết lại.
 
-STUB: trả dữ liệu giả đúng schema. Thay phần thân process(), giữ nguyên chữ ký hàm.
+process() chỉ điều phối: đọc ảnh -> reader (nhận dạng) -> rules (chốt đáp án) -> SheetResult.
 """
 
 from pathlib import Path
@@ -9,15 +9,8 @@ import cv2
 import numpy as np
 from core.schemas.schema import Answer, SheetResult
 
-# question_id, type, answer, confidence, status, source
-FAKE = [
-    ("P1.01", "abcd", "B", 0.97, "auto", "cnn"),
-    ("P1.02", "abcd", "D", 0.93, "auto", "rule"),
-    ("P1.03", "abcd", "A", 0.48, "review", "rule"),
-    ("P1.04", "abcd", None, 0.95, "blank", "cnn"),
-    ("P1.05", "abcd", "C", 0.96, "auto", "cnn"),
-    ("P1.06", "abcd", None, 0.25, "review", "rule"),
-]
+from cases.case2_paper.inference.reader import ModelMissing, read_sheet
+from cases.case2_paper.inference.rules import decide, settle
 
 
 def read_image(path: str) -> np.ndarray | None:
@@ -26,27 +19,58 @@ def read_image(path: str) -> np.ndarray | None:
     return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
 
 
-def write_crop(out_dir: str, question_id: str) -> str:
-    """Ghi ảnh crop giả, trả về crop_path tính từ out_dir."""
-    crop = np.full((120, 480, 3), 255, np.uint8)
-    cv2.rectangle(crop, (4, 4), (475, 115), (170, 170, 170), 2)
-    cv2.putText(crop, f"FAKE {question_id}", (24, 74), 0, 1.3, (60, 60, 60), 2, cv2.LINE_AA)
+def write_crop(out_dir: str, question_id: str, page: np.ndarray, box: tuple[int, int, int, int] | None) -> str:
+    """Write a real question crop and return its path relative to out_dir."""
+    height, width = page.shape[:2]
+    x0, y0, x1, y1 = box or (0, 0, width, height)
+    x0, x1 = max(0, x0), min(width, x1)
+    y0, y1 = max(0, y0), min(height, y1)
+    crop = page[y0:y1, x0:x1]
+    if crop.size == 0:
+        crop = page
     name = f"{question_id}.png"
     cv2.imencode(".png", crop)[1].tofile(Path(out_dir) / name)
     return name
 
 
+def failed(sheet_id: str, message: str) -> SheetResult:
+    return SheetResult(
+        schema_version="1.0",
+        sheet_id=sheet_id,
+        case=2,
+        student_id=None,
+        exam_code=None,
+        error=message,
+        answers=[],
+    )
+
+
 def process(images: list[str], template: dict | None, out_dir: str) -> SheetResult:
     sheet_id = Path(out_dir).name
-    if any(read_image(path) is None for path in images):
-        return SheetResult(
-            schema_version="1.0",
-            sheet_id=sheet_id,
-            case=2,
-            student_id=None,
-            exam_code=None,
-            error="Không đọc được ảnh",
-            answers=[],
+    pages = [read_image(path) for path in images]
+    if any(page is None for page in pages):
+        return failed(sheet_id, "Không đọc được ảnh")
+
+    try:
+        reads = read_sheet(pages)
+    except ModelMissing:
+        return failed(sheet_id, "Chưa có model nhận dạng")
+
+    answers = []
+    for r in reads:
+        answer, status, source = decide(r.options, r.rewritten)
+        status = settle(status, r.confidence)
+        answers.append(
+            Answer(
+                question_id=r.question_id,
+                type="abcd",
+                answer=answer,
+                confidence=r.confidence,
+                status=status,
+                source=source,
+                page=r.page,
+                crop_path=write_crop(out_dir, r.question_id, pages[r.page - 1], r.crop_box),
+            )
         )
     return SheetResult(
         schema_version="1.0",
@@ -55,17 +79,5 @@ def process(images: list[str], template: dict | None, out_dir: str) -> SheetResu
         student_id=None,
         exam_code="201",
         error=None,
-        answers=[
-            Answer(
-                question_id=qid,
-                type=kind,
-                answer=answer,
-                confidence=confidence,
-                status=status,
-                source=source,
-                page=1,
-                crop_path=write_crop(out_dir, qid),
-            )
-            for qid, kind, answer, confidence, status, source in FAKE
-        ],
+        answers=answers,
     )
